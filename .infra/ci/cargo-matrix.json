@@ -11,6 +11,27 @@
       "commands": ["check", "test", "doc", "doc-test", "clippy"],
       "defaultFeatures": false,
       "features": ["uom"]
+    },
+    {
+      "name": "downstream-default",
+      "commands": ["test"],
+      "manifestPath": "fixtures/downstream-default/Cargo.toml"
+    },
+    {
+      "name": "downstream-minimum",
+      "commands": ["check"],
+      "manifestPath": "fixtures/downstream-minimum/Cargo.toml"
+    },
+    {
+      "name": "downstream-uom",
+      "commands": ["test"],
+      "manifestPath": "fixtures/downstream-uom/Cargo.toml"
+    },
+    {
+      "name": "feature-unification",
+      "commands": ["test"],
+      "manifestPath": "fixtures/feature-unification/Cargo.toml",
+      "workspace": true
     }
   ]
 }
