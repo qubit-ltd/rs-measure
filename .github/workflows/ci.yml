@@ -24,4 +24,4 @@ jobs:
       pull-requests: write
       pages: write
       id-token: write
-    uses: qubit-ltd/rs-infra-ci/.github/workflows/github-ci.yml@a28c24e42021f7020ad3b6cb697d9ab7c4d8126e
+    uses: qubit-ltd/rs-infra-ci/.github/workflows/github-ci.yml@main
