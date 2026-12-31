@@ -10,6 +10,8 @@
 mod compact_candidate;
 mod conversion_mode;
 mod decimal_text;
+#[cfg(feature = "exact")]
+mod exact_measurement_wire;
 mod measurement_text;
 mod measurement_wire;
 

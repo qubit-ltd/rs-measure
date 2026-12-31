@@ -7,8 +7,8 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![中文文档](https://img.shields.io/badge/文档-中文版-blue.svg)](README.zh_CN.md)
 
-Persistent typed measurements with Decimal-only unit conversion, explicit units,
-and an optional approximate `uom` bridge.
+Persistent typed Decimal measurements with explicit units, optional arbitrary-precision
+rational values, and an optional approximate `uom` bridge.
 
 ## 1. Installation and quick start
 
@@ -16,7 +16,7 @@ The exact Decimal core is the default and does not compile `uom`:
 
 ```toml
 [dependencies]
-qubit-measure = "0.8"
+qubit-measure = "0.9"
 rust_decimal = "1.39"
 serde_json = "1.0"
 ```
@@ -25,7 +25,7 @@ Enable the approximate `f64` bridge explicitly:
 
 ```toml
 [dependencies]
-qubit-measure = { version = "0.8", features = ["uom"] }
+qubit-measure = { version = "0.9", features = ["uom"] }
 rust_decimal = "1.39"
 serde_json = "1.0"
 uom = { version = "0.38", default-features = false, features = ["f64", "si", "std"] }
@@ -166,6 +166,40 @@ Derived `PartialEq` and `Eq` compare the stored Decimal and unit fields, so
 `1 m != 100 cm` structurally. Use `equivalent_to` for exact physical equality
 or `try_cmp_exact` for exact cross-unit ordering. Both methods stay in rational
 arithmetic and never apply the Decimal output-rounding policy.
+
+### Arbitrary-precision rational measurements
+
+Enable the `exact` feature with `qubit-measure = { version = "0.9", features = ["exact"] }`.
+
+```rust
+use qubit_measure::{ExactLimits, ExactMeasurement, unit::Length};
+
+fn main() -> Result<(), qubit_measure::ExactError> {
+    let limits = ExactLimits::new(65_536, 65_536, 65_536);
+    let original = ExactMeasurement::<Length>::parse_with_limits("1/3 in", limits)?;
+    let millimeters = original.convert_to_with_limits(Length::Millimeter, limits)?;
+    assert_eq!(millimeters.to_string(), "127/15 mm");
+    assert_eq!(millimeters.convert_to(Length::Inch)?, original);
+    Ok(())
+}
+```
+
+Use `ExactValue` to parse a number on its own or exchange a `BigRational` directly.
+The literal grammar accepts signed integers, fractions, and plain decimals such as
+`+.5` and `1.`. `ExactLimits` bounds UTF-8 input bytes and the reduced numerator
+and denominator bit counts. Configure limits for untrusted input with
+`parse_with_limits` or `deserialize_with_limits`. For serialized data, apply a raw
+payload limit at the deserializer or transport as well.
+
+Exact records use `{"quantity":"length","value":"127/15","unit":"mm"}`. Decode them
+as `ExactMeasurement<Length>` with canonical value and unit strings. Existing Decimal
+records continue to use `Measurement<Length>`. Convert exact values explicitly with
+`to_decimal_strict` or select a rounding policy with `to_decimal_with_options`.
+
+Exact conversions reject approximate definitions unless their shared factor cancels.
+For example, `1/7 turn` converts to `360/7 °`, while conversion from degrees to
+radians reports an approximate-definition error. Use `Unit::definition_precision`
+to inspect the policy for a unit.
 
 ## 4. Deterministic defaults
 
@@ -310,7 +344,7 @@ directly. The minimal dependencies are:
 
 ```toml
 [dependencies]
-qubit-measure = "0.8"
+qubit-measure = "0.9"
 serde = "1.0"
 ```
 
@@ -382,7 +416,7 @@ Consumers that name `uom` types declare `uom` directly:
 
 ```toml
 [dependencies]
-qubit-measure = { version = "0.8", features = ["uom"] }
+qubit-measure = { version = "0.9", features = ["uom"] }
 rust_decimal = "1.39"
 uom = { version = "0.38", default-features = false, features = ["f64", "si", "std"] }
 ```
@@ -403,8 +437,8 @@ appropriate, then explicitly adapt the result at the persistence boundary.
 
 ## Testing
 
-The project CI check runs all four independent consumer fixtures through its
-`project-hook` task. Root `cargo test` does not discover these separate manifests;
+The project CI check runs all four independent consumer fixtures in its
+feature matrix. Root `cargo test` does not discover these separate manifests;
 the commands below are also useful for running the checks locally. The first checks
 external macros and definition paths; the second checks the minimum public Decimal
 API; the third checks the optional `uom` bridge; the workspace command checks feature
@@ -417,7 +451,7 @@ cargo test
 # Run tests with all declared features
 cargo test --all-features
 
-# Locally validate independent consumer fixtures (also run by the project CI hook)
+# Locally validate independent consumer fixtures (also run by the project CI matrix)
 cargo test --manifest-path fixtures/downstream-default/Cargo.toml
 cargo check --manifest-path fixtures/downstream-minimum/Cargo.toml
 cargo test --manifest-path fixtures/downstream-uom/Cargo.toml

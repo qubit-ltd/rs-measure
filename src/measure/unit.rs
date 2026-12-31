@@ -12,8 +12,9 @@ use std::str::FromStr;
 
 use crate::measure::MeasurementError;
 use crate::measure::UnitDefinition;
+use crate::measure::UnitDefinitionPrecision;
 
-/// Exact metadata and Decimal conversion definition for one unit family.
+/// Stable metadata and Decimal conversion definition for one unit family.
 ///
 /// Implementations must satisfy this contract:
 ///
@@ -26,8 +27,8 @@ use crate::measure::UnitDefinition;
 /// - aliases are non-empty, unique among aliases, and contain no leading or
 ///   trailing Unicode whitespace;
 /// - aliases do not match any canonical symbol in the family;
-/// - every member supplies a valid exact definition and obeys the documented
-///   strict and lenient parsing behavior;
+/// - every member supplies a valid definition and obeys the documented strict
+///   and lenient parsing behavior;
 /// - [`fmt::Display`] emits exactly [`Unit::symbol`];
 /// - [`FromStr`] has the same canonical-only behavior as
 ///   [`Unit::parse_strict`].
@@ -77,17 +78,33 @@ pub trait Unit: Copy + Eq + fmt::Display + FromStr<Err = MeasurementError> + 'st
     #[must_use]
     fn aliases(self) -> &'static [&'static str];
 
-    /// Returns this unit's exact Decimal definition relative to its base unit.
+    /// Returns this unit's stored Decimal definition relative to its base unit.
     ///
     /// # Returns
     ///
-    /// The validated exact definition relative to the family base unit.
+    /// The validated definition relative to the family base unit.
     ///
     /// # Errors
     ///
     /// Returns [`MeasurementError::InvalidUnitDefinition`] when a manually
     /// implemented external unit cannot provide a valid definition.
     fn definition(self) -> Result<UnitDefinition, MeasurementError>;
+
+    /// Reports the precision of the stored scale and offset.
+    ///
+    /// Override this method if the stored coefficients approximate the
+    /// physical definition. Exact conversion requires exact definitions or a
+    /// provable cancellation of a shared scale factor.
+    ///
+    /// # Returns
+    ///
+    /// How the stored coefficients represent the physical definition. The
+    /// default is [`UnitDefinitionPrecision::Exact`].
+    #[must_use]
+    #[inline]
+    fn definition_precision(self) -> UnitDefinitionPrecision {
+        UnitDefinitionPrecision::Exact
+    }
 
     /// Parses only canonical unit symbols.
     ///

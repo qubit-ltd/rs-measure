@@ -12,6 +12,7 @@ use uom::si::f64::Luminance as UomLuminance;
 #[cfg(feature = "uom")]
 use uom::si::luminance::candela_per_square_meter;
 
+use crate::UnitDefinitionPrecision;
 use crate::define_unit_family;
 #[cfg(feature = "uom")]
 use crate::impl_uom_unit;
@@ -36,7 +37,7 @@ define_unit_family! {
         /// Candela per square foot (`cd/ft²`).
         CandelaPerSquareFoot => { symbol: "cd/ft²"; definition: crate::consts::luminance::CANDELA_PER_SQUARE_FOOT; aliases: ["cd/ft2", "cd/ft^2"]; }
         /// Foot-lambert (`fl`).
-        Footlambert => { symbol: "fl"; definition: crate::consts::luminance::FOOTLAMBERT; }
+        Footlambert => { symbol: "fl"; definition: crate::consts::luminance::FOOTLAMBERT; precision: UnitDefinitionPrecision::Approximate; }
         /// Stilb (`sb`).
         Stilb => { symbol: "sb"; definition: crate::consts::luminance::STILB; }
     }

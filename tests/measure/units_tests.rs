@@ -7,12 +7,14 @@
 // =============================================================================
 //! Shared parsing and deserialization behavior for generated unit families.
 
+use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::str::FromStr;
 
 use qubit_measure::Measurement;
 use qubit_measure::MeasurementError;
 use qubit_measure::Unit;
+use qubit_measure::UnitDefinitionPrecision;
 use qubit_measure::unit;
 use rust_decimal::Decimal;
 use serde_json::from_value;
@@ -24,8 +26,11 @@ use serde_json::to_string;
 /// # Parameters
 ///
 /// * `contract` - Text buffer receiving quantity, symbol, alias, and wire data.
-fn append_unit_persistence_contract<U>(contract: &mut String)
-where
+/// * `precision` - Runtime definition precision keyed by quantity and symbol.
+fn append_unit_persistence_contract<U>(
+    contract: &mut String,
+    precision: &mut BTreeMap<(&'static str, &'static str), UnitDefinitionPrecision>,
+) where
     U: Unit,
 {
     writeln!(
@@ -35,6 +40,7 @@ where
     )
     .expect("writing to a String should succeed");
     for unit in U::all() {
+        precision.insert((U::QUANTITY, unit.symbol()), unit.definition_precision());
         writeln!(
             contract,
             "unit {} aliases {}",
@@ -55,16 +61,18 @@ where
 
 /// Appends the persistence contract for each listed built-in unit family.
 macro_rules! append_builtin_unit_contracts {
-    ($contract:expr, $($unit:ty),+ $(,)?) => {
-        $(append_unit_persistence_contract::<$unit>($contract);)+
+    ($contract:expr, $precision:expr, $($unit:ty),+ $(,)?) => {
+        $(append_unit_persistence_contract::<$unit>($contract, $precision);)+
     };
 }
 
 #[test]
-fn test_builtin_unit_persistence_contract_matches_golden_manifest() {
+fn test_builtin_unit_contracts_match_persistence_and_provenance_manifests() {
     let mut actual = String::new();
+    let mut actual_precision = BTreeMap::new();
     append_builtin_unit_contracts!(
         &mut actual,
+        &mut actual_precision,
         unit::Acceleration,
         unit::AmountOfSubstance,
         unit::Angle,
@@ -125,6 +133,27 @@ fn test_builtin_unit_persistence_contract_matches_golden_manifest() {
     );
 
     assert_eq!(actual, include_str!("fixtures/unit_persistence_contract.txt"),);
+
+    let expected_precision = include_str!("../../doc/unit-definition-provenance.tsv")
+        .lines()
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .skip(1)
+        .map(|line| {
+            let fields = line.split('\t').collect::<Vec<_>>();
+            let quantity = fields[0];
+            let symbol = fields[1];
+            let precision = match fields[3] {
+                "exact" => UnitDefinitionPrecision::Exact,
+                "finite_pi" if matches!(quantity, "angle" | "angular_velocity") => {
+                    UnitDefinitionPrecision::SharedApproximateScale("pi")
+                }
+                "finite_pi" | "finite_decimal_approximation" => UnitDefinitionPrecision::Approximate,
+                policy => panic!("unknown numeric policy {policy} for {quantity} {symbol}"),
+            };
+            ((quantity, symbol), precision)
+        })
+        .collect::<BTreeMap<_, _>>();
+    assert_eq!(actual_precision, expected_precision);
 }
 
 #[test]

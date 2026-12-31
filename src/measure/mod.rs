@@ -10,6 +10,16 @@
 mod conversion_factor;
 mod conversion_options;
 mod decimal_conversion;
+#[cfg(feature = "exact")]
+mod exact_conversion;
+#[cfg(feature = "exact")]
+mod exact_error;
+#[cfg(feature = "exact")]
+mod exact_limits;
+#[cfg(feature = "exact")]
+mod exact_measurement;
+#[cfg(feature = "exact")]
+mod exact_value;
 mod information_integer;
 mod internal;
 mod measurement;
@@ -18,6 +28,7 @@ mod measurement_parse_options;
 mod time_duration;
 mod unit;
 mod unit_definition;
+mod unit_definition_precision;
 mod units;
 #[cfg(feature = "uom")]
 mod uom_unit;
@@ -26,12 +37,21 @@ pub use conversion_factor::ConversionFactor;
 pub use conversion_options::ConversionOptions;
 #[cfg(feature = "uom")]
 pub(crate) use decimal_conversion::convert_decimal_to_rational;
+#[cfg(feature = "exact")]
+pub use exact_error::ExactError;
+#[cfg(feature = "exact")]
+pub use exact_limits::ExactLimits;
+#[cfg(feature = "exact")]
+pub use exact_measurement::ExactMeasurement;
+#[cfg(feature = "exact")]
+pub use exact_value::ExactValue;
 pub use measurement::Measurement;
 pub use measurement_error::MeasurementError;
 pub use measurement_parse_options::MeasurementParseOptions;
 pub use unit::Unit;
 pub use unit::assert_unit_family_valid;
 pub use unit_definition::UnitDefinition;
+pub use unit_definition_precision::UnitDefinitionPrecision;
 pub use units::Acceleration;
 pub use units::AmountOfSubstance;
 pub use units::Angle;

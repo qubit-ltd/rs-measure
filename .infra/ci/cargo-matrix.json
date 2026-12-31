@@ -13,6 +13,12 @@
       "features": ["uom"]
     },
     {
+      "name": "exact",
+      "commands": ["check", "test", "doc", "doc-test", "clippy"],
+      "defaultFeatures": false,
+      "features": ["exact"]
+    },
+    {
       "name": "downstream-default",
       "commands": ["test"],
       "manifestPath": "fixtures/downstream-default/Cargo.toml"

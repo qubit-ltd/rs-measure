@@ -12,6 +12,7 @@ use uom::si::f64::MagneticFieldStrength as UomMagneticFieldStrength;
 #[cfg(feature = "uom")]
 use uom::si::magnetic_field_strength::ampere_per_meter;
 
+use crate::UnitDefinitionPrecision;
 use crate::define_unit_family;
 #[cfg(feature = "uom")]
 use crate::impl_uom_unit;
@@ -34,7 +35,7 @@ define_unit_family! {
         /// Ampere per centimeter (`A/cm`).
         AmperePerCentimeter => { symbol: "A/cm"; definition: crate::consts::magnetic_field_strength::AMPERE_PER_CENTIMETER; }
         /// Oersted (`Oe`).
-        Oersted => { symbol: "Oe"; definition: crate::consts::magnetic_field_strength::OERSTED; }
+        Oersted => { symbol: "Oe"; definition: crate::consts::magnetic_field_strength::OERSTED; precision: UnitDefinitionPrecision::Approximate; }
     }
 }
 

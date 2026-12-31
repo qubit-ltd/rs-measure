@@ -11,6 +11,7 @@
 //!
 //! The default build contains the exact Decimal core only. Enable the
 //! default-off `uom` Cargo feature to expose approximate `uom/f64` adapters.
+//! Enable `exact` for arbitrary-precision rational literals and measurements.
 //! Built-in exact conversion definitions share crate-wide constants grouped by
 //! quantity.
 //!
@@ -66,11 +67,24 @@ pub mod unit;
 
 pub use measure::ConversionFactor;
 pub use measure::ConversionOptions;
+#[cfg(feature = "exact")]
+pub use measure::ExactError;
+#[cfg(feature = "exact")]
+pub use measure::ExactLimits;
+#[cfg(feature = "exact")]
+pub use measure::ExactMeasurement;
+#[cfg(feature = "exact")]
+pub use measure::ExactValue;
 pub use measure::Measurement;
 pub use measure::MeasurementError;
 pub use measure::MeasurementParseOptions;
 pub use measure::Unit;
 pub use measure::UnitDefinition;
+pub use measure::UnitDefinitionPrecision;
 #[cfg(feature = "uom")]
 pub use measure::UomUnit;
 pub use measure::assert_unit_family_valid;
+#[cfg(feature = "exact")]
+pub use num_bigint_04::BigInt;
+#[cfg(feature = "exact")]
+pub use num_rational::BigRational;

@@ -14,7 +14,7 @@ wire {"quantity":"amount_of_substance","value":"1","unit":"µmol"}
 quantity "angle"
 unit "rad" aliases []
 unit "°" aliases ["deg"]
-unit "r" aliases ["rev"]
+unit "r" aliases ["rev","turn"]
 unit "′" aliases ["arcmin"]
 unit "″" aliases ["arcsec"]
 wire {"quantity":"angle","value":"1","unit":"rad"}

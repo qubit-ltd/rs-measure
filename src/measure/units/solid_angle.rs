@@ -12,6 +12,7 @@ use uom::si::f64::SolidAngle as UomSolidAngle;
 #[cfg(feature = "uom")]
 use uom::si::solid_angle::steradian;
 
+use crate::UnitDefinitionPrecision;
 use crate::define_unit_family;
 #[cfg(feature = "uom")]
 use crate::impl_uom_unit;
@@ -32,9 +33,9 @@ define_unit_family! {
         /// Steradian (`sr`).
         Steradian => { symbol: "sr"; definition: crate::consts::solid_angle::STERADIAN; }
         /// Spat (`sp`).
-        Spat => { symbol: "sp"; definition: crate::consts::solid_angle::SPAT; }
+        Spat => { symbol: "sp"; definition: crate::consts::solid_angle::SPAT; precision: UnitDefinitionPrecision::Approximate; }
         /// Square degree (`°²`).
-        SquareDegree => { symbol: "°²"; definition: crate::consts::solid_angle::SQUARE_DEGREE; aliases: ["deg2", "deg^2"]; }
+        SquareDegree => { symbol: "°²"; definition: crate::consts::solid_angle::SQUARE_DEGREE; precision: UnitDefinitionPrecision::Approximate; aliases: ["deg2", "deg^2"]; }
     }
 }
 

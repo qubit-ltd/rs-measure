@@ -17,6 +17,9 @@
 //! approximations. Their digits follow [NIST DLMF section 3.12]; pi retains 23
 //! decimal places so the derived arcsecond denominator remains within
 //! Decimal's 96-bit mantissa, while square degree uses 28 decimal places.
+//! The angle and angular velocity definitions use only exact rational
+//! multiples of the same stored pi, so ratios between those pi-derived
+//! scales within each family recover the exact conversion.
 //! The crate's versioned, quantity-family provenance matrix is maintained in
 //! `doc/unit-definition-provenance.tsv`.
 //!
@@ -122,23 +125,27 @@ pub(crate) mod angle {
 
     /// Exact conversion definition for the `Radian` unit.
     pub(crate) const RADIAN: UnitDefinition = definition!(1, 1, 0, 0);
-    /// Exact conversion definition for the `Degree` unit.
+    /// Conversion definition for the `Degree` unit using the finite π
+    /// approximation.
     pub(crate) const DEGREE: UnitDefinition = definition!(
         PI_DECIMAL_NUMERATOR,
         PI_DECIMAL_DENOMINATOR * DEGREES_PER_REVOLUTION / 2,
         0,
         0,
     );
-    /// Exact conversion definition for the `Revolution` unit.
+    /// Conversion definition for the `Revolution` unit using the finite π
+    /// approximation.
     pub(crate) const REVOLUTION: UnitDefinition = definition!(TAU_DECIMAL_NUMERATOR, TAU_DECIMAL_DENOMINATOR, 0, 0,);
-    /// Exact conversion definition for the `Minute` unit.
+    /// Conversion definition for the `Minute` unit using the finite π
+    /// approximation.
     pub(crate) const MINUTE: UnitDefinition = definition!(
         PI_DECIMAL_NUMERATOR,
         PI_DECIMAL_DENOMINATOR * DEGREES_PER_REVOLUTION * ARC_MINUTES_PER_DEGREE / 2,
         0,
         0,
     );
-    /// Exact conversion definition for the `Second` unit.
+    /// Conversion definition for the `Second` unit using the finite π
+    /// approximation.
     pub(crate) const SECOND: UnitDefinition = definition!(
         PI_DECIMAL_NUMERATOR,
         PI_DECIMAL_DENOMINATOR * DEGREES_PER_REVOLUTION * ARC_MINUTES_PER_DEGREE * ARC_SECONDS_PER_MINUTE / 2,
@@ -159,17 +166,20 @@ pub(crate) mod angular_velocity {
 
     /// Exact conversion definition for the `RadianPerSecond` unit.
     pub(crate) const RADIAN_PER_SECOND: UnitDefinition = definition!(1, 1, 0, 0);
-    /// Exact conversion definition for the `DegreePerSecond` unit.
+    /// Conversion definition for the `DegreePerSecond` unit using the finite π
+    /// approximation.
     pub(crate) const DEGREE_PER_SECOND: UnitDefinition = definition!(
         PI_DECIMAL_NUMERATOR,
         PI_DECIMAL_DENOMINATOR * angle::DEGREES_PER_REVOLUTION / 2,
         0,
         0,
     );
-    /// Exact conversion definition for the `RevolutionPerSecond` unit.
+    /// Conversion definition for the `RevolutionPerSecond` unit using the
+    /// finite π approximation.
     pub(crate) const REVOLUTION_PER_SECOND: UnitDefinition =
         definition!(TAU_DECIMAL_NUMERATOR, TAU_DECIMAL_DENOMINATOR, 0, 0,);
-    /// Exact conversion definition for the `RevolutionPerMinute` unit.
+    /// Conversion definition for the `RevolutionPerMinute` unit using the
+    /// finite π approximation.
     pub(crate) const REVOLUTION_PER_MINUTE: UnitDefinition = definition!(
         TAU_DECIMAL_NUMERATOR,
         TAU_DECIMAL_DENOMINATOR * time::SECONDS_PER_MINUTE,
@@ -883,7 +893,8 @@ pub(crate) mod solid_angle {
 
     /// Exact conversion definition for the `Steradian` unit.
     pub(crate) const STERADIAN: UnitDefinition = definition!(1, 1, 0, 0);
-    /// Exact conversion definition for the `Spat` unit.
+    /// Conversion definition for the `Spat` unit using the finite π
+    /// approximation.
     pub(crate) const SPAT: UnitDefinition = definition!(2 * TAU_DECIMAL_NUMERATOR, TAU_DECIMAL_DENOMINATOR, 0, 0,);
     /// Finite legacy approximation for the `SquareDegree` conversion factor.
     pub(crate) const SQUARE_DEGREE: UnitDefinition =

@@ -5,7 +5,7 @@
 //
 //    Licensed under the Apache License, Version 2.0.
 // =============================================================================
-//! Decimal-only conversion arithmetic.
+//! Rational conversion arithmetic and the Decimal representation boundary.
 
 use std::cmp::Ordering;
 
@@ -15,6 +15,8 @@ use rust_decimal::Decimal;
 use rust_decimal::RoundingStrategy;
 
 use crate::measure::ConversionOptions;
+#[cfg(feature = "exact")]
+use crate::measure::ExactError;
 use crate::measure::MeasurementError;
 use crate::measure::UnitDefinition;
 use crate::measure::internal::ConversionMode;
@@ -49,16 +51,75 @@ pub(crate) fn convert_decimal(
     }
 
     let exact = convert_decimal_to_rational(value, source, target);
-    if !fits_decimal_range(&exact) {
+    rational_to_decimal_with_options(&exact, options)
+}
+
+/// Converts a rational to Decimal under an explicit output policy.
+///
+/// # Parameters
+///
+/// * `value` - Exact rational to convert.
+/// * `options` - Output scale and rounding strategy.
+///
+/// # Returns
+///
+/// The Decimal value produced by the selected output policy.
+///
+/// # Errors
+///
+/// Returns [`MeasurementError::ValueOutOfRange`] when the rational exceeds the
+/// Decimal range and [`MeasurementError::OutputScaleUnrepresentable`] when
+/// the requested fixed scale cannot be retained.
+pub(super) fn rational_to_decimal_with_options(
+    value: &BigRational,
+    options: ConversionOptions,
+) -> Result<Decimal, MeasurementError> {
+    if !fits_decimal_range(value) {
         return Err(MeasurementError::ValueOutOfRange);
     }
 
     match options.mode() {
-        ConversionMode::MaximumPrecision => maximum_precision_decimal(&exact).ok_or(MeasurementError::ValueOutOfRange),
+        ConversionMode::MaximumPrecision => maximum_precision_decimal(value).ok_or(MeasurementError::ValueOutOfRange),
         ConversionMode::FixedScale { scale, rounding } => {
-            fixed_scale_decimal(&exact, scale, rounding).ok_or(MeasurementError::OutputScaleUnrepresentable { scale })
+            fixed_scale_decimal(value, scale, rounding).ok_or(MeasurementError::OutputScaleUnrepresentable { scale })
         }
     }
+}
+
+/// Converts a rational to Decimal without rounding.
+///
+/// # Parameters
+///
+/// * `value` - Exact rational to convert.
+///
+/// # Returns
+///
+/// A Decimal with the same numerical value, using the smallest possible scale.
+///
+/// # Errors
+///
+/// Returns [`MeasurementError::ValueOutOfRange`] via [`ExactError`] when the
+/// rational exceeds the Decimal range, or [`ExactError::InexactDecimal`] when
+/// no Decimal represents it exactly.
+#[cfg(feature = "exact")]
+pub(super) fn rational_to_decimal_strict(value: &BigRational) -> Result<Decimal, ExactError> {
+    if !fits_decimal_range(value) {
+        return Err(MeasurementError::ValueOutOfRange.into());
+    }
+    let zero = BigInt::from(0_u8);
+    let mut scale = Decimal::MAX_SCALE;
+    let scaled_numerator = value.numer() * BigInt::from(10_u8).pow(scale);
+    let denominator = value.denom();
+    if &scaled_numerator % denominator != zero {
+        return Err(ExactError::InexactDecimal);
+    }
+
+    let mut mantissa = scaled_numerator / denominator;
+    while scale > 0 && &mantissa % 10_u8 == zero {
+        mantissa /= 10_u8;
+        scale -= 1;
+    }
+    decimal_from_mantissa(mantissa, scale).ok_or(ExactError::InexactDecimal)
 }
 
 /// Tests whether two unit definitions apply the same affine conversion.
@@ -99,14 +160,31 @@ pub(crate) fn convert_decimal_to_rational(
     source: UnitDefinition,
     target: UnitDefinition,
 ) -> BigRational {
-    let adjusted = decimal_as_rational(value) + decimal_as_rational(source.offset());
+    convert_rational_between_definitions(&decimal_as_rational(value), source, target)
+}
+
+/// Applies two stored affine definitions to a rational value.
+///
+/// # Parameters
+///
+/// * `value` - Rational value expressed in the source unit.
+/// * `source` - Definition of the input unit.
+/// * `target` - Definition of the output unit.
+///
+/// # Returns
+///
+/// The converted rational using the stored coefficients without rounding.
+pub(super) fn convert_rational_between_definitions(
+    value: &BigRational,
+    source: UnitDefinition,
+    target: UnitDefinition,
+) -> BigRational {
     let source_factor = source.factor();
     let target_factor = target.factor();
-    let scaled = adjusted * decimal_as_rational(source_factor.numerator())
+    let ratio = decimal_as_rational(source_factor.numerator()) * decimal_as_rational(target_factor.denominator())
         / decimal_as_rational(source_factor.denominator())
-        * decimal_as_rational(target_factor.denominator())
         / decimal_as_rational(target_factor.numerator());
-    scaled - decimal_as_rational(target.offset())
+    (value + decimal_as_rational(source.offset())) * ratio - decimal_as_rational(target.offset())
 }
 
 /// Compares two Decimal values through exact unit conversion.
@@ -143,7 +221,7 @@ pub(super) fn compare_decimal_values(
 ///
 /// The signed mantissa divided by the power of ten selected by its scale.
 #[inline]
-fn decimal_as_rational(value: Decimal) -> BigRational {
+pub(super) fn decimal_as_rational(value: Decimal) -> BigRational {
     BigRational::new(BigInt::from(value.mantissa()), BigInt::from(10_u8).pow(value.scale()))
 }
 

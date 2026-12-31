@@ -169,6 +169,8 @@ macro_rules! __unit_offset {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __define_unit_family_core {
+    (@precision) => { $crate::UnitDefinitionPrecision::Exact };
+    (@precision $precision:expr) => { $precision };
     (
         [$enum_cfg:tt] [$($enum_attr:tt)*]
         $visibility:vis enum $unit:ident for $quantity_name:literal {
@@ -177,6 +179,7 @@ macro_rules! __define_unit_family_core {
                 $variant:ident => {
                     symbol: $symbol:literal;
                     definition: $definition:expr;
+                    $(precision: $precision:expr;)?
                     $(aliases: [$($alias:literal),* $(,)?];)?
                 }
             )+
@@ -239,6 +242,14 @@ macro_rules! __define_unit_family_core {
             fn definition(self) -> ::core::result::Result<$crate::UnitDefinition, $crate::MeasurementError> {
                 match self {
                     $(#[cfg$variant_cfg] Self::$variant => $definition,)+
+                }
+            }
+
+            #[inline]
+            fn definition_precision(self) -> $crate::UnitDefinitionPrecision {
+                match self {
+                    $(#[cfg$variant_cfg] Self::$variant =>
+                        $crate::__define_unit_family_core!(@precision $($precision)?),)+
                 }
             }
         }
@@ -414,21 +425,21 @@ macro_rules! __scan_unit_family_attrs {
     };
     (@variant [$enum_cfg:tt] [$($enum_attrs:tt)*] [$visibility:vis] [$unit:ident] [$quantity_name:literal]
         [$($output:tt)*] [$($variant_predicates:tt)*] [$($variant_attrs:tt)*] ;
-        $variant:ident => { symbol: $symbol:literal; definition: $definition:path; $(aliases: [$($alias:literal),* $(,)?];)? } $($rest:tt)*
+        $variant:ident => { symbol: $symbol:literal; definition: $definition:path; $(precision: $precision:expr;)? $(aliases: [$($alias:literal),* $(,)?];)? } $($rest:tt)*
     ) => {
         $crate::__scan_unit_family_attrs! {
             @variant [$enum_cfg] [$($enum_attrs)*] [$visibility] [$unit] [$quantity_name]
-            [$($output)* [(all($($variant_predicates)*))] [$($variant_attrs)*] $variant => { symbol: $symbol; definition: $definition; $(aliases: [$($alias),*];)? }]
+            [$($output)* [(all($($variant_predicates)*))] [$($variant_attrs)*] $variant => { symbol: $symbol; definition: $definition; $(precision: $precision;)? $(aliases: [$($alias),*];)? }]
             [all()] [] ; $($rest)*
         }
     };
     (@variant [$enum_cfg:tt] [$($enum_attrs:tt)*] [$visibility:vis] [$unit:ident] [$quantity_name:literal]
         [$($output:tt)*] [$($variant_predicates:tt)*] [$($variant_attrs:tt)*] ;
-        $variant:ident => { symbol: $symbol:literal; coefficient: $numerator:literal $(/ $denominator:literal)?; $(offset: $offset:literal;)? $(aliases: [$($alias:literal),* $(,)?];)? } $($rest:tt)*
+        $variant:ident => { symbol: $symbol:literal; coefficient: $numerator:literal $(/ $denominator:literal)?; $(offset: $offset:literal;)? $(precision: $precision:expr;)? $(aliases: [$($alias:literal),* $(,)?];)? } $($rest:tt)*
     ) => {
         $crate::__scan_unit_family_attrs! {
             @variant [$enum_cfg] [$($enum_attrs)*] [$visibility] [$unit] [$quantity_name]
-            [$($output)* [(all($($variant_predicates)*))] [$($variant_attrs)*] $variant => { symbol: $symbol; coefficient: $numerator $(/ $denominator)?; $(offset: $offset;)? $(aliases: [$($alias),*];)? }]
+            [$($output)* [(all($($variant_predicates)*))] [$($variant_attrs)*] $variant => { symbol: $symbol; coefficient: $numerator $(/ $denominator)?; $(offset: $offset;)? $(precision: $precision;)? $(aliases: [$($alias),*];)? }]
             [all()] [] ; $($rest)*
         }
     };
@@ -441,7 +452,7 @@ macro_rules! __scan_unit_family_attrs {
     };
 }
 
-/// Defines an externally extensible unit family with exact Decimal factors.
+/// Defines an externally extensible unit family with Decimal factors.
 ///
 /// The generated type implements [`Unit`](crate::Unit), display, strict
 /// `FromStr`, and canonical-only string Serde. Use
@@ -451,10 +462,14 @@ macro_rules! __scan_unit_family_attrs {
 /// # Syntax and generated API
 ///
 /// Each variant supplies a canonical `symbol`. One macro invocation uses either
-/// exact `definition` paths for every variant or positive Decimal `coefficient`
+/// `definition` paths for every variant or positive Decimal `coefficient`
 /// values for every variant; the two forms cannot be mixed within one family.
 /// A coefficient may be written as a ratio and followed by an `offset`. An
-/// optional `aliases` list enables lenient input.
+/// optional `precision` expression of type
+/// [`UnitDefinitionPrecision`](crate::UnitDefinitionPrecision) describes
+/// coefficients that represent a physical approximation. It follows the
+/// definition or the coefficient and any offset. An optional `aliases` list
+/// enables lenient input.
 /// The supported Decimal literal subset includes integer, fractional,
 /// scientific, and digit-separated decimal forms plus binary, octal, and
 /// hexadecimal integers. Representability is decided from the final value
@@ -760,7 +775,7 @@ macro_rules! define_unit_family {
         [$enum_cfg:tt] [$($enum_attr:tt)*]
         $visibility:vis enum $unit:ident for $quantity_name:literal {
             $( [$variant_cfg:tt] [$($variant_attr:tt)*] $variant:ident => {
-                symbol: $symbol:literal; definition: $definition:path; $(aliases: [$($alias:literal),* $(,)?];)?
+                symbol: $symbol:literal; definition: $definition:path; $(precision: $precision:expr;)? $(aliases: [$($alias:literal),* $(,)?];)?
             } )+
         }
     ) => {
@@ -768,7 +783,7 @@ macro_rules! define_unit_family {
             [$enum_cfg] [$($enum_attr)*]
             $visibility enum $unit for $quantity_name {
                 $( [$variant_cfg] [$($variant_attr)*] $variant => {
-                    symbol: $symbol; definition: ::core::result::Result::Ok($definition); $(aliases: [$($alias),*];)?
+                    symbol: $symbol; definition: ::core::result::Result::Ok($definition); $(precision: $precision;)? $(aliases: [$($alias),*];)?
                 } )+
             }
         }
@@ -778,7 +793,7 @@ macro_rules! define_unit_family {
         $visibility:vis enum $unit:ident for $quantity_name:literal {
             $( [$variant_cfg:tt] [$($variant_attr:tt)*] $variant:ident => {
                 symbol: $symbol:literal; coefficient: $numerator:literal $(/ $denominator:literal)?;
-                $(offset: $offset:literal;)? $(aliases: [$($alias:literal),* $(,)?];)?
+                $(offset: $offset:literal;)? $(precision: $precision:expr;)? $(aliases: [$($alias:literal),* $(,)?];)?
             } )+
         }
     ) => {
@@ -791,6 +806,7 @@ macro_rules! define_unit_family {
                         let factor = $crate::__unit_factor!($numerator $(/ $denominator)?)?;
                         ::core::result::Result::Ok($crate::UnitDefinition::new(factor, $crate::__unit_offset!($($offset)?)))
                     };
+                    $(precision: $precision;)?
                     $(aliases: [$($alias),*];)?
                 } )+
             }

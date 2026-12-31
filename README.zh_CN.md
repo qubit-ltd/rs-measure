@@ -7,8 +7,7 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![English Document](https://img.shields.io/badge/Document-English-blue.svg)](README.md)
 
-为 Rust 提供可持久化的类型化 measurement：使用纯 Decimal 单位换算、显式单位，
-并提供可选的近似 `uom` 桥接。
+为 Rust 提供可持久化的类型化 Decimal 量值、显式单位、可选的任意精度有理数量值与近似 `uom` 桥接。
 
 ## 1. 安装与快速开始
 
@@ -16,7 +15,7 @@
 
 ```toml
 [dependencies]
-qubit-measure = "0.8"
+qubit-measure = "0.9"
 rust_decimal = "1.39"
 serde_json = "1.0"
 ```
@@ -25,7 +24,7 @@ serde_json = "1.0"
 
 ```toml
 [dependencies]
-qubit-measure = { version = "0.8", features = ["uom"] }
+qubit-measure = { version = "0.9", features = ["uom"] }
 rust_decimal = "1.39"
 serde_json = "1.0"
 uom = { version = "0.38", default-features = false, features = ["f64", "si", "std"] }
@@ -150,6 +149,37 @@ fn main() -> Result<(), qubit_measure::MeasurementError> {
 派生的 `PartialEq` 和 `Eq` 比较存储的 Decimal 与单位字段，因此结构上
 `1 m != 100 cm`。精确物理相等应使用 `equivalent_to`，跨单位精确排序应使用
 `try_cmp_exact`；两者始终使用有理数运算，不应用 Decimal 输出舍入策略。
+
+### 任意精度有理数量值
+
+通过 `qubit-measure = { version = "0.9", features = ["exact"] }` 启用精确类型。
+
+```rust
+use qubit_measure::{ExactLimits, ExactMeasurement, unit::Length};
+
+fn main() -> Result<(), qubit_measure::ExactError> {
+    let limits = ExactLimits::new(65_536, 65_536, 65_536);
+    let original = ExactMeasurement::<Length>::parse_with_limits("1/3 in", limits)?;
+    let millimeters = original.convert_to_with_limits(Length::Millimeter, limits)?;
+    assert_eq!(millimeters.to_string(), "127/15 mm");
+    assert_eq!(millimeters.convert_to(Length::Inch)?, original);
+    Ok(())
+}
+```
+
+用 `ExactValue` 独立解析数值，或直接与 `BigRational` 互换。支持带符号的整数、分数和
+普通小数，例如 `+.5` 和 `1.`。`ExactLimits` 限制 UTF-8 输入字节数及约分后的分子、分母
+各自占用的二进制位数。解析不可信输入时可使用 `parse_with_limits` 或
+`deserialize_with_limits`，后者的原始报文大小可在反序列化器或传输层另设上限。
+
+精确记录的格式为 `{"quantity":"length","value":"127/15","unit":"mm"}`，由
+`ExactMeasurement<Length>` 读取，数值和单位都要求使用规范文本。既有 Decimal 记录仍由
+`Measurement<Length>` 读取。需要 Decimal 时，使用 `to_decimal_strict` 无损降级，或者通过
+`to_decimal_with_options` 显式选择舍入策略。
+
+严格换算只在能约去共同因子时使用含近似系数的定义。例如，`1/7 turn` 可精确换算为
+`360/7 °`，而度换算为弧度会返回近似定义错误。可通过 `Unit::definition_precision`
+查询单位的精度策略。
 
 ## 4. 确定性默认配置
 
@@ -278,7 +308,7 @@ byte 和越界值会被拒绝，不进行舍入。反向的 `From<u64>` 会无�
 
 ```toml
 [dependencies]
-qubit-measure = "0.8"
+qubit-measure = "0.9"
 serde = "1.0"
 ```
 
@@ -338,7 +368,7 @@ fn main() -> Result<(), qubit_measure::MeasurementError> {
 
 ```toml
 [dependencies]
-qubit-measure = { version = "0.8", features = ["uom"] }
+qubit-measure = { version = "0.9", features = ["uom"] }
 rust_decimal = "1.39"
 uom = { version = "0.38", default-features = false, features = ["f64", "si", "std"] }
 ```
@@ -358,7 +388,7 @@ fn main() {
 
 ## 测试
 
-项目 CI 检查会通过 `project-hook` 任务运行全部四组独立消费者夹具。根目录的 `cargo test`
+项目 CI 检查会通过 feature 矩阵运行全部四组独立消费者夹具。根目录的 `cargo test`
 不会自动发现这些独立 manifest；以下命令也可用于本地运行。第一条检查外部宏和定义路径；
 第二条检查最小公开 Decimal API；第三条检查可选 `uom` 桥接；最后一条在同时构建两个消费者时
 检查 feature 统一行为。
@@ -370,7 +400,7 @@ cargo test
 # 使用项目声明的全部 feature 运行测试
 cargo test --all-features
 
-# 本地运行独立消费者夹具（项目 CI hook 也会运行）
+# 本地运行独立消费者夹具（项目 CI 矩阵也会运行）
 cargo test --manifest-path fixtures/downstream-default/Cargo.toml
 cargo check --manifest-path fixtures/downstream-minimum/Cargo.toml
 cargo test --manifest-path fixtures/downstream-uom/Cargo.toml

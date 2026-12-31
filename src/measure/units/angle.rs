@@ -12,6 +12,7 @@ use uom::si::angle::radian;
 #[cfg(feature = "uom")]
 use uom::si::f64::Angle as UomAngle;
 
+use crate::UnitDefinitionPrecision;
 use crate::define_unit_family;
 #[cfg(feature = "uom")]
 use crate::impl_uom_unit;
@@ -31,13 +32,13 @@ define_unit_family! {
         /// Radian (`rad`).
         Radian => { symbol: "rad"; definition: crate::consts::angle::RADIAN; }
         /// Degree (`°`).
-        Degree => { symbol: "°"; definition: crate::consts::angle::DEGREE; aliases: ["deg"]; }
+        Degree => { symbol: "°"; definition: crate::consts::angle::DEGREE; precision: UnitDefinitionPrecision::SharedApproximateScale("pi"); aliases: ["deg"]; }
         /// Revolution (`r`).
-        Revolution => { symbol: "r"; definition: crate::consts::angle::REVOLUTION; aliases: ["rev"]; }
+        Revolution => { symbol: "r"; definition: crate::consts::angle::REVOLUTION; precision: UnitDefinitionPrecision::SharedApproximateScale("pi"); aliases: ["rev", "turn"]; }
         /// Arcminute (`′`).
-        Minute => { symbol: "′"; definition: crate::consts::angle::MINUTE; aliases: ["arcmin"]; }
+        Minute => { symbol: "′"; definition: crate::consts::angle::MINUTE; precision: UnitDefinitionPrecision::SharedApproximateScale("pi"); aliases: ["arcmin"]; }
         /// Arcsecond (`″`).
-        Second => { symbol: "″"; definition: crate::consts::angle::SECOND; aliases: ["arcsec"]; }
+        Second => { symbol: "″"; definition: crate::consts::angle::SECOND; precision: UnitDefinitionPrecision::SharedApproximateScale("pi"); aliases: ["arcsec"]; }
     }
 }
 
